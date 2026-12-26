@@ -283,17 +283,48 @@ private struct WorkspaceItemView: View {
         .padding(.vertical, 4)
         .foregroundStyle(workspace.isFocused ? .primary : .secondary)
         .background(
-            workspace.isFocused
-                ? RoundedRectangle(cornerRadius: 5)
-                    .fill(Color(hex: activeBackgroundColor).opacity(0.35))
-                : nil
+            FocusHighlight(
+                isFocused: workspace.isFocused,
+                color: Color(hex: activeBackgroundColor).opacity(0.35)
+            )
+            .allowsHitTesting(false)
         )
         .glassEffect(
             workspace.isFocused ? .regular.interactive() : .regular,
             in: .rect(cornerRadius: 5)
         )
-        .animation(.easeInOut(duration: 0.2), value: workspace.isFocused)
         .onTapGesture { onTap() }
+    }
+}
+
+// MARK: - FocusHighlight
+
+/// The rounded rectangle behind the focused workspace.
+///
+/// AppKit fades it, not `.animation`: each bar window is a single `NSHostingView`, so a SwiftUI
+/// animation updates the whole bar on every frame until it ends.
+private struct FocusHighlight: NSViewRepresentable {
+    let isFocused: Bool
+    let color: Color
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 5
+        view.layer?.cornerCurve = .continuous
+        view.alphaValue = isFocused ? 1 : 0
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        view.layer?.backgroundColor = NSColor(color).cgColor
+        let alpha: CGFloat = isFocused ? 1 : 0
+        guard view.alphaValue != alpha else { return }
+        NSAnimationContext.runAnimationGroup { animation in
+            animation.duration = 0.2
+            animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            view.animator().alphaValue = alpha
+        }
     }
 }
 
