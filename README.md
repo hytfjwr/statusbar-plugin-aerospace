@@ -50,7 +50,9 @@ The following options are available in the widget settings:
 ```bash
 make build      # Release build
 make dev        # Build & install locally
-make release    # Build & publish GitHub Release
+
+# Release: the GitHub Actions workflow builds, signs, tags, and publishes (bump: patch, minor, or major)
+gh workflow run release.yml -f bump=patch
 ```
 
 ## Requirements
